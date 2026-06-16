@@ -1,6 +1,129 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
+interface DispenseStep {
+  key: string;
+  label: string;
+  icon: string;
+  status: "pending" | "active" | "done" | "error";
+  operator?: string;
+  time?: string;
+  remark?: string;
+}
+
+interface Prescription {
+  id: string;
+  patientName: string;
+  recipeNo: string;
+  department: string;
+  doctor: string;
+  createdAt: string;
+  currentStepIndex: number;
+  steps: DispenseStep[];
+  errorSteps?: string[];
+}
+
+const mockPrescriptions: Prescription[] = [
+  {
+    id: "RX20260617001",
+    patientName: "张三",
+    recipeNo: "CF-20260617-001",
+    department: "内科",
+    doctor: "李医师",
+    createdAt: "2026-06-17 09:15",
+    currentStepIndex: 2,
+    steps: [
+      { key: "receive", label: "接方", icon: "📥", status: "done", operator: "王药师", time: "09:16" },
+      { key: "review", label: "审方", icon: "🔍", status: "done", operator: "刘药师", time: "09:22" },
+      { key: "weigh", label: "称量", icon: "⚖️", status: "active", operator: "陈药师", time: "09:30" },
+      { key: "recheck", label: "复核", icon: "✅", status: "pending" },
+      { key: "deliver", label: "发药", icon: "💊", status: "pending" }
+    ]
+  },
+  {
+    id: "RX20260617002",
+    patientName: "李四",
+    recipeNo: "CF-20260617-002",
+    department: "中医科",
+    doctor: "赵医师",
+    createdAt: "2026-06-17 09:45",
+    currentStepIndex: 1,
+    errorSteps: ["review"],
+    steps: [
+      { key: "receive", label: "接方", icon: "📥", status: "done", operator: "王药师", time: "09:46" },
+      { key: "review", label: "审方", icon: "🔍", status: "error", operator: "刘药师", time: "09:50", remark: "存在十八反配伍禁忌，请医师确认" },
+      { key: "weigh", label: "称量", icon: "⚖️", status: "pending" },
+      { key: "recheck", label: "复核", icon: "✅", status: "pending" },
+      { key: "deliver", label: "发药", icon: "💊", status: "pending" }
+    ]
+  },
+  {
+    id: "RX20260617003",
+    patientName: "王五",
+    recipeNo: "CF-20260617-003",
+    department: "针灸科",
+    doctor: "孙医师",
+    createdAt: "2026-06-17 10:02",
+    currentStepIndex: 4,
+    steps: [
+      { key: "receive", label: "接方", icon: "📥", status: "done", operator: "王药师", time: "10:03" },
+      { key: "review", label: "审方", icon: "🔍", status: "done", operator: "刘药师", time: "10:08" },
+      { key: "weigh", label: "称量", icon: "⚖️", status: "done", operator: "陈药师", time: "10:20" },
+      { key: "recheck", label: "复核", icon: "✅", status: "done", operator: "张药师", time: "10:35" },
+      { key: "deliver", label: "发药", icon: "💊", status: "active", operator: "李药师", time: "10:40" }
+    ]
+  }
+];
+
+const prescriptions = ref<Prescription[]>(mockPrescriptions);
+const selectedPrescriptionId = ref<string>(mockPrescriptions[0].id);
+
+const selectedPrescription = computed(() => {
+  return prescriptions.value.find(p => p.id === selectedPrescriptionId.value) || prescriptions.value[0];
+});
+
+const selectPrescription = (id: string) => {
+  selectedPrescriptionId.value = id;
+};
+
+const advanceStep = () => {
+  const p = prescriptions.value.find(pr => pr.id === selectedPrescriptionId.value);
+  if (!p) return;
+  if (p.currentStepIndex < p.steps.length - 1) {
+    p.steps[p.currentStepIndex].status = "done";
+    p.currentStepIndex++;
+    p.steps[p.currentStepIndex].status = "active";
+    const now = new Date();
+    p.steps[p.currentStepIndex].time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
+};
+
+const rollbackStep = () => {
+  const p = prescriptions.value.find(pr => pr.id === selectedPrescriptionId.value);
+  if (!p) return;
+  if (p.currentStepIndex > 0) {
+    p.steps[p.currentStepIndex].status = "pending";
+    p.steps[p.currentStepIndex].time = undefined;
+    p.steps[p.currentStepIndex].operator = undefined;
+    p.currentStepIndex--;
+    p.steps[p.currentStepIndex].status = "active";
+  }
+};
+
+const toggleStepError = (stepKey: string) => {
+  const p = prescriptions.value.find(pr => pr.id === selectedPrescriptionId.value);
+  if (!p) return;
+  const step = p.steps.find(s => s.key === stepKey);
+  if (!step) return;
+  if (step.status === "error") {
+    step.status = stepKey === p.steps[p.currentStepIndex].key ? "active" : "pending";
+    step.remark = undefined;
+  } else if (step.status === "done" || step.status === "active" || step.status === "pending") {
+    step.status = "error";
+    step.remark = "该步骤存在异常，请核查处理";
+  }
+};
+
 const project = {
   "id": "hxwin-61702",
   "port": 61702,
@@ -129,6 +252,92 @@ const rows = computed(() => visibleRecords.value.length ? visibleRecords.value :
             <strong>{{ item[1] }}</strong>
           </article>
         </div>
+
+        <section class="panel kanban-panel">
+          <div class="kanban-header">
+            <div>
+              <h2 class="kanban-title">处方调剂步骤看板</h2>
+              <p class="kanban-subtitle">展示处方从接方到发药的全流程流转状态</p>
+            </div>
+            <div class="kanban-actions">
+              <el-button size="small" @click="rollbackStep">上一步</el-button>
+              <el-button type="primary" size="small" @click="advanceStep">下一步</el-button>
+            </div>
+          </div>
+
+          <div class="prescription-tabs">
+            <div
+              v-for="p in prescriptions"
+              :key="p.id"
+              :class="['prescription-tab', { active: selectedPrescriptionId === p.id, 'has-error': p.steps.some(s => s.status === 'error') }]"
+              @click="selectPrescription(p.id)"
+            >
+              <div class="tab-main">
+                <span class="tab-name">{{ p.patientName }}</span>
+                <span class="tab-no">{{ p.recipeNo }}</span>
+              </div>
+              <div class="tab-sub">
+                <span>{{ p.department }} · {{ p.doctor }}</span>
+                <el-tag v-if="p.steps.some(s => s.status === 'error')" type="danger" size="small" effect="light">异常</el-tag>
+                <el-tag v-else type="success" size="small" effect="light">正常</el-tag>
+              </div>
+            </div>
+          </div>
+
+          <div class="prescription-info">
+            <div class="info-row">
+              <span class="info-label">处方编号</span>
+              <span class="info-value">{{ selectedPrescription.recipeNo }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">患者姓名</span>
+              <span class="info-value">{{ selectedPrescription.patientName }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">开方科室</span>
+              <span class="info-value">{{ selectedPrescription.department }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">开方医师</span>
+              <span class="info-value">{{ selectedPrescription.doctor }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">开方时间</span>
+              <span class="info-value">{{ selectedPrescription.createdAt }}</span>
+            </div>
+          </div>
+
+          <div class="steps-container">
+            <div
+              v-for="(step, index) in selectedPrescription.steps"
+              :key="step.key"
+              :class="['step-item', `step-${step.status}`]"
+            >
+              <div class="step-connector" v-if="index > 0">
+                <div :class="['connector-line', { done: selectedPrescription.steps[index - 1].status === 'done' || selectedPrescription.steps[index - 1].status === 'active' }]"></div>
+              </div>
+              <div class="step-node" @click="toggleStepError(step.key)">
+                <span class="step-icon">{{ step.icon }}</span>
+              </div>
+              <div class="step-content">
+                <div class="step-label-row">
+                  <span class="step-label">{{ step.label }}</span>
+                  <el-tag v-if="step.status === 'done'" type="success" size="small">已完成</el-tag>
+                  <el-tag v-else-if="step.status === 'active'" type="warning" size="small" effect="dark">进行中</el-tag>
+                  <el-tag v-else-if="step.status === 'error'" type="danger" size="small">异常</el-tag>
+                  <el-tag v-else size="small" type="info">待处理</el-tag>
+                </div>
+                <div class="step-meta" v-if="step.operator || step.time">
+                  <span v-if="step.operator">操作人：{{ step.operator }}</span>
+                  <span v-if="step.time">时间：{{ step.time }}</span>
+                </div>
+                <div class="step-remark" v-if="step.remark">
+                  <el-alert :title="step.remark" type="error" :closable="false" show-icon size="small" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section class="panel">
           <h2>专业记录列表</h2>

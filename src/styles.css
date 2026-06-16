@@ -161,8 +161,174 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 46px); line-height: 1.08; letter-spa
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+.kanban-panel { padding: 20px; }
+.kanban-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.kanban-title { margin: 0; font-size: 20px; color: var(--accent); }
+.kanban-subtitle { margin: 4px 0 0; color: #6b7280; font-size: 13px; }
+.kanban-actions { display: flex; gap: 8px; }
+
+.prescription-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.prescription-tab {
+  flex: 1;
+  min-width: 180px;
+  padding: 12px 14px;
+  border: 1px solid rgba(31,41,51,.14);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+.prescription-tab:hover { border-color: var(--accent); transform: translateY(-1px); }
+.prescription-tab.active {
+  border-color: var(--accent);
+  border-width: 2px;
+  background: linear-gradient(135deg, rgba(111,91,46,.06), rgba(111,91,46,.02));
+  box-shadow: 0 4px 12px rgba(111,91,46,.12);
+}
+.prescription-tab.has-error { border-color: #f56c6c; }
+.prescription-tab.has-error.active {
+  border-color: #f56c6c;
+  background: linear-gradient(135deg, rgba(245,108,108,.06), rgba(245,108,108,.02));
+}
+.tab-main { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.tab-name { font-weight: 600; font-size: 15px; color: #1f2933; }
+.tab-no { font-size: 12px; color: #6b7280; }
+.tab-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tab-sub > span:first-child { font-size: 12px; color: #6b7280; }
+
+.prescription-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 20px;
+  padding: 12px 14px;
+  background: #faf8f4;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(111,91,46,.1);
+}
+.info-row { display: flex; flex-direction: column; gap: 2px; }
+.info-label { font-size: 12px; color: #8a8578; }
+.info-value { font-size: 14px; color: #1f2933; font-weight: 500; }
+
+.steps-container {
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+}
+.step-item {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+}
+.step-connector {
+  position: absolute;
+  top: 22px;
+  left: -50%;
+  right: 50%;
+  height: 2px;
+  z-index: 0;
+}
+.connector-line {
+  width: 100%;
+  height: 100%;
+  background: #d9d4c7;
+  transition: background .3s ease;
+}
+.connector-line.done { background: var(--accent); }
+
+.step-node {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e8e5dd;
+  border: 2px solid #d9d4c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+  flex-shrink: 0;
+  z-index: 1;
+  cursor: pointer;
+  transition: all .25s ease;
+}
+.step-icon { font-size: 20px; line-height: 1; }
+
+.step-active .step-node {
+  background: linear-gradient(135deg, var(--accent), #8a7438);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 6px rgba(111,91,46,.12), 0 4px 12px rgba(111,91,46,.3);
+  animation: pulse-active 1.8s ease-in-out infinite;
+}
+.step-done .step-node {
+  background: linear-gradient(135deg, #67c23a, #85ce61);
+  border-color: #67c23a;
+}
+.step-error .step-node {
+  background: linear-gradient(135deg, #f56c6c, #f89898);
+  border-color: #f56c6c;
+  box-shadow: 0 0 0 6px rgba(245,108,108,.12), 0 4px 12px rgba(245,108,108,.3);
+  animation: pulse-error 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-active {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(111,91,46,.12), 0 4px 12px rgba(111,91,46,.3); }
+  50% { box-shadow: 0 0 0 10px rgba(111,91,46,.06), 0 4px 16px rgba(111,91,46,.4); }
+}
+@keyframes pulse-error {
+  0%, 100% { box-shadow: 0 0 0 6px rgba(245,108,108,.12), 0 4px 12px rgba(245,108,108,.3); }
+  50% { box-shadow: 0 0 0 10px rgba(245,108,108,.06), 0 4px 16px rgba(245,108,108,.4); }
+}
+
+.step-content { flex: 1; min-width: 0; padding-top: 4px; }
+.step-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.step-label { font-size: 15px; font-weight: 600; color: #1f2933; }
+.step-active .step-label { color: var(--accent); }
+.step-error .step-label { color: #f56c6c; }
+.step-done .step-label { color: #67c23a; }
+
+.step-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 6px;
+}
+.step-remark .el-alert { padding: 8px 10px; font-size: 12px; }
+
+@media (max-width: 980px) {
+  .topbar, .workspace { grid-template-columns: 1fr; }
+  .topbar { flex-direction: column; }
+  .workspace { display: block; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps-container { flex-direction: column; gap: 8px; }
+  .step-item { flex-direction: row; }
+  .step-connector { display: none; }
+}
+
 @media (max-width: 560px) {
   .metric-grid, .form-grid { grid-template-columns: 1fr; }
   .data-table { font-size: 13px; }
   .topbar { padding-top: 20px; }
+  .kanban-header { flex-direction: column; gap: 10px; }
+  .prescription-tabs { flex-direction: column; }
+  .prescription-tab { min-width: 0; }
 }
