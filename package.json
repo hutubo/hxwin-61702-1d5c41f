@@ -1,0 +1,22 @@
+{
+  "name": "hxwin-61702",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 61702",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 61702"
+  },
+  "dependencies": {
+    "vue-tsc": "^3.1.8",
+    "vue": "^3.5.25",
+    "element-plus": "^2.12.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.3",
+    "vite": "^7.2.7",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.1.8"
+  }
+}
