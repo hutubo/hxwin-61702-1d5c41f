@@ -94,6 +94,13 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 46px); line-height: 1.08; letter-spa
 }
 .data-table th { color: #667085; font-size: 12px; background: rgba(31,41,51,.035); }
 .data-table tr.selected td { background: rgba(47,111,115,.08); }
+.data-table .table-empty-row td {
+  padding: 24px 12px;
+  text-align: center;
+  color: #98a2b3;
+  font-size: 13px;
+  font-style: italic;
+}
 
 .chart {
   display: flex;

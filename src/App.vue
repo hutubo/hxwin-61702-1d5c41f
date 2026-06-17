@@ -255,7 +255,17 @@ const visibleRecords = computed(() => {
   if (filter.value === project.filters[0]) return project.records;
   return project.records.filter((row) => row.join(" ").includes(filter.value));
 });
-const rows = computed(() => visibleRecords.value.length ? visibleRecords.value : project.records);
+const rows = computed(() => visibleRecords.value);
+
+watch(rows, (currentRows) => {
+  if (!currentRows.length) {
+    selected.value = 0;
+    return;
+  }
+  if (selected.value >= currentRows.length) {
+    selected.value = 0;
+  }
+});
 
 const openDrawer = (index: number) => {
   selected.value = index;
@@ -397,6 +407,9 @@ const beforeDrawerClose = (done: () => void) => {
             <tbody>
               <tr v-for="(row, index) in rows" :key="row.join('-')" :class="{ selected: selected === index }" @click="openDrawer(index)">
                 <td v-for="cell in row" :key="cell">{{ cell }}</td>
+              </tr>
+              <tr v-if="!rows.length" class="table-empty-row">
+                <td :colspan="project.fields.length">暂无符合条件的药味记录</td>
               </tr>
             </tbody>
           </table>
