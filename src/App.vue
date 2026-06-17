@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 
 interface DispenseStep {
   key: string;
@@ -222,11 +222,55 @@ const project = {
 } as const;
 const filter = ref<string>(project.filters[0]);
 const selected = ref(0);
+const drawerVisible = ref(false);
+const medicineNotes = reactive<Record<string, string>>({});
+const currentNote = ref("");
+
+const selectedMedicine = computed(() => {
+  const row = rows.value[selected.value];
+  if (!row) return null;
+  return {
+    name: row[0],
+    dosage: row[1],
+    unit: row[2],
+    decoction: row[3],
+    risk: row[4],
+    checkStatus: row[5],
+  };
+});
+
+watch(drawerVisible, (visible) => {
+  if (visible && selectedMedicine.value) {
+    currentNote.value = medicineNotes[selectedMedicine.value.name] ?? "";
+  }
+});
+
+const hasRisk = (risk: string) => {
+  if (!risk) return false;
+  const safe = ["常规", "剂量正常", "无", "—", ""];
+  return !safe.includes(risk);
+};
+
 const visibleRecords = computed(() => {
   if (filter.value === project.filters[0]) return project.records;
   return project.records.filter((row) => row.join(" ").includes(filter.value));
 });
 const rows = computed(() => visibleRecords.value.length ? visibleRecords.value : project.records);
+
+const openDrawer = (index: number) => {
+  selected.value = index;
+  drawerVisible.value = true;
+};
+
+const saveNote = () => {
+  if (!selectedMedicine.value) return;
+  medicineNotes[selectedMedicine.value.name] = currentNote.value;
+};
+
+const beforeDrawerClose = (done: () => void) => {
+  saveNote();
+  done();
+};
 </script>
 
 <template>
@@ -351,7 +395,7 @@ const rows = computed(() => visibleRecords.value.length ? visibleRecords.value :
               <tr><th v-for="field in project.fields" :key="field">{{ field }}</th></tr>
             </thead>
             <tbody>
-              <tr v-for="(row, index) in rows" :key="row.join('-')" :class="{ selected: selected === index }" @click="selected = index">
+              <tr v-for="(row, index) in rows" :key="row.join('-')" :class="{ selected: selected === index }" @click="openDrawer(index)">
                 <td v-for="cell in row" :key="cell">{{ cell }}</td>
               </tr>
             </tbody>
@@ -393,5 +437,77 @@ const rows = computed(() => visibleRecords.value.length ? visibleRecords.value :
         </section>
       </aside>
     </section>
+
+    <el-drawer
+      v-model="drawerVisible"
+      :title="selectedMedicine ? selectedMedicine.name + ' — 药味详情' : '药味详情'"
+      direction="rtl"
+      size="380px"
+      :before-close="beforeDrawerClose"
+      class="medicine-drawer"
+    >
+      <template v-if="selectedMedicine">
+        <div class="drawer-body">
+          <div class="drawer-section">
+            <div class="drawer-field">
+              <span class="drawer-label">药名</span>
+              <span class="drawer-value drawer-name">{{ selectedMedicine.name || '—' }}</span>
+            </div>
+            <div class="drawer-field">
+              <span class="drawer-label">剂量</span>
+              <span class="drawer-value">
+                <template v-if="selectedMedicine.dosage">
+                  {{ selectedMedicine.dosage }}{{ selectedMedicine.unit }}
+                </template>
+                <span v-else class="empty-hint">暂无剂量信息</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <h4 class="drawer-section-title">煎煮要求</h4>
+            <div v-if="selectedMedicine.decoction" class="drawer-decoction">
+              <el-tag type="warning" effect="plain">{{ selectedMedicine.decoction }}</el-tag>
+            </div>
+            <p v-else class="empty-hint">无特殊煎煮要求</p>
+          </div>
+
+          <div class="drawer-section">
+            <h4 class="drawer-section-title">风险提示</h4>
+            <div v-if="hasRisk(selectedMedicine.risk)" class="drawer-risk">
+              <el-alert :title="selectedMedicine.risk" type="warning" :closable="false" show-icon />
+            </div>
+            <p v-else class="empty-hint">暂无风险提示</p>
+          </div>
+
+          <div class="drawer-section">
+            <h4 class="drawer-section-title">核对状态</h4>
+            <el-tag
+              :type="selectedMedicine.checkStatus === '已核对' ? 'success' : 'info'"
+              effect="dark"
+              size="large"
+            >
+              {{ selectedMedicine.checkStatus || '未核对' }}
+            </el-tag>
+          </div>
+
+          <div class="drawer-section">
+            <h4 class="drawer-section-title">药师备注</h4>
+            <el-input
+              v-model="currentNote"
+              type="textarea"
+              :rows="3"
+              placeholder="填写药师备注…"
+              @blur="saveNote"
+            />
+          </div>
+        </div>
+      </template>
+      <template v-else>
+        <div class="drawer-empty">
+          <p>暂无药味数据</p>
+        </div>
+      </template>
+    </el-drawer>
   </main>
 </template>

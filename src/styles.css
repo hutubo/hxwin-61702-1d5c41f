@@ -332,3 +332,81 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 46px); line-height: 1.08; letter-spa
   .prescription-tabs { flex-direction: column; }
   .prescription-tab { min-width: 0; }
 }
+
+.data-table tbody tr { cursor: pointer; transition: background .15s ease; }
+.data-table tbody tr:hover td { background: rgba(111,91,46,.06); }
+
+.medicine-drawer .el-drawer__header {
+  margin-bottom: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(31,41,51,.1);
+}
+.medicine-drawer .el-drawer__body { padding: 0; }
+
+.drawer-body { padding: 20px; }
+
+.drawer-section {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(31,41,51,.07);
+}
+.drawer-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.drawer-section-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #697386;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+
+.drawer-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 8px 0;
+}
+.drawer-field + .drawer-field { border-top: 1px dashed rgba(31,41,51,.08); }
+
+.drawer-label {
+  font-size: 13px;
+  color: #697386;
+  flex-shrink: 0;
+}
+.drawer-value {
+  font-size: 15px;
+  color: #1f2933;
+  font-weight: 500;
+  text-align: right;
+}
+.drawer-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.drawer-decoction .el-tag { font-size: 14px; padding: 6px 14px; }
+
+.drawer-risk { margin-top: 4px; }
+.drawer-risk .el-alert { border-radius: 8px; }
+
+.empty-hint {
+  margin: 0;
+  color: #b0b5bf;
+  font-size: 13px;
+  font-style: italic;
+}
+
+.drawer-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: #b0b5bf;
+  font-size: 14px;
+}
