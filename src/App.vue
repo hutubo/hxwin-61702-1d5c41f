@@ -225,6 +225,7 @@ const selected = ref(0);
 const drawerVisible = ref(false);
 const medicineNotes = reactive<Record<string, string>>({});
 const currentNote = ref("");
+const exportPreviewVisible = ref(false);
 
 const selectedMedicine = computed(() => {
   const row = rows.value[selected.value];
@@ -280,6 +281,112 @@ const saveNote = () => {
 const beforeDrawerClose = (done: () => void) => {
   saveNote();
   done();
+};
+
+interface MedicineItem {
+  name: string;
+  dosage: string;
+  unit: string;
+  decoction: string;
+  risk: string;
+  checkStatus: string;
+}
+
+const medicineList = computed<MedicineItem[]>(() => {
+  return project.records.map(row => ({
+    name: row[0],
+    dosage: row[1],
+    unit: row[2],
+    decoction: row[3],
+    risk: row[4],
+    checkStatus: row[5],
+  }));
+});
+
+const totalDosage = computed(() => {
+  let total = 0;
+  medicineList.value.forEach(item => {
+    const dose = parseFloat(item.dosage);
+    if (!isNaN(dose)) {
+      total += dose;
+    }
+  });
+  return total.toFixed(1);
+});
+
+const riskSummary = computed(() => {
+  const risks: string[] = [];
+  medicineList.value.forEach(item => {
+    if (hasRisk(item.risk) && !risks.includes(item.risk)) {
+      risks.push(item.risk);
+    }
+  });
+  return {
+    count: medicineList.value.filter(item => hasRisk(item.risk)).length,
+    types: risks,
+  };
+});
+
+const checkTime = computed(() => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+});
+
+const checkedCount = computed(() => {
+  return medicineList.value.filter(item => item.checkStatus === "已核对").length;
+});
+
+const openExportPreview = () => {
+  exportPreviewVisible.value = true;
+};
+
+const confirmExport = () => {
+  const exportData = {
+    处方编号: selectedPrescription.value.recipeNo,
+    患者姓名: selectedPrescription.value.patientName,
+    开方科室: selectedPrescription.value.department,
+    开方医师: selectedPrescription.value.doctor,
+    开方时间: selectedPrescription.value.createdAt,
+    核对时间: checkTime.value,
+    药味总数: medicineList.value.length,
+    已核对数: checkedCount.value,
+    总剂量: `${totalDosage.value}g`,
+    风险摘要: {
+      风险药味数: riskSummary.value.count,
+      风险类型: riskSummary.value.types,
+    },
+    药味明细: medicineList.value.map(item => ({
+      药名: item.name,
+      剂量: item.dosage,
+      单位: item.unit,
+      煎煮要求: item.decoction,
+      风险提示: item.risk,
+      核对状态: item.checkStatus,
+    })),
+  };
+
+  const jsonStr = JSON.stringify(exportData, null, 2);
+  const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `核对记录_${selectedPrescription.value.recipeNo}_${Date.now()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  exportPreviewVisible.value = false;
+};
+
+const cancelExport = () => {
+  exportPreviewVisible.value = false;
 };
 </script>
 
@@ -445,7 +552,7 @@ const beforeDrawerClose = (done: () => void) => {
           </div>
           <div class="actions">
             <el-button type="primary">保存记录</el-button>
-            <el-button>导出JSON</el-button>
+            <el-button @click="openExportPreview">导出JSON</el-button>
           </div>
         </section>
       </aside>
@@ -522,5 +629,129 @@ const beforeDrawerClose = (done: () => void) => {
         </div>
       </template>
     </el-drawer>
+
+    <el-dialog
+      v-model="exportPreviewVisible"
+      title="核对记录导出预览"
+      width="720px"
+      :close-on-click-modal="false"
+      class="export-preview-dialog"
+    >
+      <div class="export-preview-content">
+        <div class="preview-header">
+          <div class="prescription-basic">
+            <div class="basic-item">
+              <span class="basic-label">处方编号</span>
+              <span class="basic-value">{{ selectedPrescription.recipeNo }}</span>
+            </div>
+            <div class="basic-item">
+              <span class="basic-label">患者姓名</span>
+              <span class="basic-value">{{ selectedPrescription.patientName }}</span>
+            </div>
+            <div class="basic-item">
+              <span class="basic-label">开方科室</span>
+              <span class="basic-value">{{ selectedPrescription.department }}</span>
+            </div>
+            <div class="basic-item">
+              <span class="basic-label">开方医师</span>
+              <span class="basic-value">{{ selectedPrescription.doctor }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-summary">
+          <div class="summary-card">
+            <span class="summary-label">药味总数</span>
+            <strong class="summary-value">{{ medicineList.length }} 味</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">已核对</span>
+            <strong class="summary-value">{{ checkedCount }} 味</strong>
+          </div>
+          <div class="summary-card highlight">
+            <span class="summary-label">总剂量</span>
+            <strong class="summary-value">{{ totalDosage }} g</strong>
+          </div>
+          <div class="summary-card" :class="{ warning: riskSummary.count > 0 }">
+            <span class="summary-label">风险药味</span>
+            <strong class="summary-value">{{ riskSummary.count }} 味</strong>
+          </div>
+        </div>
+
+        <div class="preview-section">
+          <h3 class="section-title">风险摘要</h3>
+          <div class="risk-content" v-if="riskSummary.types.length > 0">
+            <el-tag
+              v-for="(risk, index) in riskSummary.types"
+              :key="index"
+              type="warning"
+              effect="light"
+              class="risk-tag"
+            >
+              {{ risk }}
+            </el-tag>
+          </div>
+          <p class="no-risk" v-else>
+            暂无风险提示
+          </p>
+        </div>
+
+        <div class="preview-section">
+          <h3 class="section-title">核对时间</h3>
+          <p class="check-time">{{ checkTime }}</p>
+        </div>
+
+        <div class="preview-section">
+          <h3 class="section-title">药味列表</h3>
+          <div class="medicine-table-wrapper">
+            <table class="preview-medicine-table">
+              <thead>
+                <tr>
+                  <th>序号</th>
+                  <th>药名</th>
+                  <th>剂量</th>
+                  <th>煎煮要求</th>
+                  <th>风险提示</th>
+                  <th>核对状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(item, index) in medicineList" :key="item.name">
+                  <td class="col-index">{{ index + 1 }}</td>
+                  <td class="col-name">{{ item.name }}</td>
+                  <td class="col-dosage">{{ item.dosage }}{{ item.unit }}</td>
+                  <td class="col-decoction">
+                    <el-tag v-if="item.decoction && item.decoction !== '常规'" size="small" type="warning" effect="plain">
+                      {{ item.decoction }}
+                    </el-tag>
+                    <span v-else class="muted">—</span>
+                  </td>
+                  <td class="col-risk">
+                    <span v-if="hasRisk(item.risk)" class="risk-text">{{ item.risk }}</span>
+                    <span v-else class="muted">常规</span>
+                  </td>
+                  <td class="col-status">
+                    <el-tag
+                      :type="item.checkStatus === '已核对' ? 'success' : 'info'"
+                      size="small"
+                      effect="dark"
+                    >
+                      {{ item.checkStatus }}
+                    </el-tag>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="cancelExport">取消</el-button>
+          <el-button type="primary" @click="confirmExport">确认导出</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </main>
 </template>
